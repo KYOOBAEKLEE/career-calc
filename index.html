@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경력 계산기 · 재직기간 년 월 일, 여러 회사 합산(겹친 기간 제외)</title>
+<meta name="description" content="입사일과 퇴사일로 재직기간을 N년 N개월 N일과 총 일수로 계산합니다. 여러 회사 경력을 겹친 기간은 한 번만 세서 합산하고, 공백 기간·몇 년차인지·경력 년수(소수)까지 무료로.">
+<link rel="canonical" href="https://kyoobaeklee.github.io/career-calc/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="경력 계산기 — 재직기간 년·월·일, 여러 회사 합산">
+<meta property="og:description" content="2021.03.02~2023.08.31은 2년 5개월 30일(913일). 회사별 재직기간과 전체 경력을 겹침·공백까지 나눠 보여 줍니다.">
+<meta property="og:url" content="https://kyoobaeklee.github.io/career-calc/">
+<meta property="og:locale" content="ko_KR">
+<style>
+  :root { --c:#1f6feb; --bg:#f6f8fa; --warn:#cf222e; --ok:#1a7f37; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:#1f2328; line-height:1.6; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:8px 0 4px; }
+  h2 { font-size:1.15rem; margin-top:32px; }
+  h3 { font-size:1rem; margin:16px 0 4px; }
+  .card { background:#fff; border:1px solid #d0d7de; border-radius:12px; padding:16px; margin:16px 0; }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  input, select { width:100%; font-size:1.1rem; padding:9px; border:1px solid #d0d7de; border-radius:8px; background:#fff; }
+  .row { display:flex; gap:8px; } .row > div { flex:1; min-width:0; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  td, th { padding:8px 4px; border-bottom:1px solid #eaeef2; text-align:left; }
+  td:last-child, th:last-child { text-align:right; font-weight:600; }
+  tr.big td { font-size:1.2rem; color:var(--c); }
+  .sub { color:#59636e; font-size:.9rem; }
+  .scroll { max-height:340px; overflow:auto; }
+  .src { background:#fff8e1; border:1px solid #f0d58c; border-radius:12px; padding:12px 16px; font-size:.9rem; }
+  .pr { display:flex; align-items:center; gap:6px; } .pr input { text-align:center; } .pr span { font-weight:700; }
+  .gl { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-top:8px; }
+  .gl button, .cp { font-size:1.15rem; padding:8px 0; border:1px solid #d0d7de; border-radius:8px; background:#fff; cursor:pointer; }
+  .cp { font-size:.9rem; padding:4px 10px; margin-left:6px; }
+  .big2 { font-size:1.6rem; font-weight:700; color:var(--c); word-break:break-all; }
+  .btn { font-size:.95rem; padding:8px 12px; border:1px solid #d0d7de; border-radius:8px; background:#fff; cursor:pointer; }
+  .crow { border-bottom:1px dashed #d0d7de; padding-bottom:12px; }
+  .chk { display:flex; align-items:center; gap:6px; font-weight:400; } .chk input { width:auto; }
+  #each { margin-top:20px; }
+  input[type=date] { font-size:.95rem; padding:9px 4px; min-width:0; }
+  footer { color:#59636e; font-size:.85rem; margin:32px 0; }
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9707890119479925" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+<h1>경력 계산기 (재직기간 · 여러 회사 합산)</h1>
+<p class="sub">회사마다 입사일과 퇴사일을 넣으면 재직기간을 <b>N년 N개월 N일</b>과 일수로 셉니다. 입사일과 퇴사일은 모두 근무한 날로 넣습니다. 여러 회사가 겹치면 겹친 날은 한 번만 세고, 회사 사이 공백도 따로 보여 줍니다.</p>
+
+<section class="card" aria-label="경력 입력">
+  <div id="rows"></div>
+  <p style="margin:12px 0 0"><button type="button" id="add" class="btn">+ 회사 추가</button> <button type="button" id="ex" class="btn">예시 넣기</button> <button type="button" id="clr" class="btn">모두 지우기</button></p>
+</section>
+
+<section class="card" aria-label="경력 계산 결과" aria-live="polite">
+  <h2 style="margin-top:0">결과</h2>
+  <table id="out"></table>
+  <table id="each"></table>
+</section>
+
+<article>
+<h2>재직기간은 이렇게 셉니다</h2>
+<p>경력증명서의 재직기간은 <b>입사일과 퇴사일을 모두 포함</b>해 셉니다. 3월 2일에 입사해 8월 31일까지 일했다면 두 날 모두 일한 날입니다. 년·월·일은 달력대로 셉니다(민법 160조, 역에 의한 계산). 입사일이 2일이면 다음 달 1일까지가 한 달이고, 1년은 다음 해 같은 날의 전날까지입니다. 그래서 1월 1일~12월 31일은 딱 1년, 3월 1일~3월 31일은 딱 1개월입니다.</p>
+<p>달마다 날수가 달라 생기는 예외도 법이 정해 두었습니다. 1월 31일에 입사하면 한 달 뒤 '같은 날'(2월 31일)이 없으니 2월 말일까지가 1개월입니다(민법 160조 3항). 이 계산기는 이 규칙을 그대로 따릅니다.</p>
+
+<h2>예시: 두 회사 경력 합산</h2>
+<table>
+<tr><th>구분</th><th>기간</th><th>재직기간</th></tr>
+<tr><td>A회사</td><td>2021.03.02 ~ 2023.08.31</td><td>2년 5개월 30일 (913일)</td></tr>
+<tr><td>공백</td><td>2023.09.01 ~ 2023.09.17</td><td>17일 (경력 아님)</td></tr>
+<tr><td>B회사</td><td>2023.09.18 ~ 2026.10.30</td><td>3년 1개월 13일 (1,139일)</td></tr>
+<tr><td>합계</td><td></td><td>5년 7개월 13일 (2,052일 ≈ 5.6년)</td></tr>
+</table>
+<p>합계의 년·월·일은 회사별 년·월·일을 더한 뒤 <b>30일을 1개월, 12개월을 1년</b>으로 올렸습니다(2년 5개월 30일 + 3년 1개월 13일 = 5년 6개월 43일 → 5년 7개월 13일). 총 일수 2,052일을 365로 나누면 약 5.6년입니다. 두 방식은 끝자리가 조금 다를 수 있어서 둘 다 보여 줍니다.</p>
+
+<h2>겹친 기간과 공백</h2>
+<p>회사를 다니면서 프리랜서 일을 했거나, 퇴사 전에 새 회사에 먼저 입사했다면 기간이 겹칩니다. 겹친 날을 두 번 세면 경력이 부풀려지므로, 이 계산기는 기간을 합친 뒤 실제로 일한 날만 셉니다. 예를 들어 2020.01.01~2020.12.31과 2020.07.01~2021.06.30은 그냥 더하면 2년이지만, 겹친 184일을 빼면 <b>1년 6개월(547일)</b>입니다. 퇴사 다음 날 바로 입사한 경우는 공백 0일로 이어서 셉니다.</p>
+
+<h2>자주 묻는 질문</h2>
+<h3>경력 몇 년차는 어떻게 정하나요?</h3>
+<p>흔히 꽉 찬 년수에 1을 더해 부릅니다. 경력 2년 3개월이면 3년차입니다. 채용 공고의 '경력 3년 이상'은 보통 꽉 찬 3년(3년 0개월 0일) 이상을 뜻합니다. 회사마다 기준이 다를 수 있으니 공고의 인정 기준을 확인하세요.</p>
+<h3>30일을 1개월로 치는 건 법으로 정해져 있나요?</h3>
+<p>아닙니다. 경력을 어떻게 셀지 정한 일반 법령은 없고, 경력을 인정하는 회사·기관이 자기 기준을 씁니다. 30일=1개월 합산은 여러 기간을 더할 때 흔히 쓰는 관행이라 참고용으로 보여 줍니다. 제출처가 '총 일수'나 '개월 수'를 요구하면 그 값을 쓰세요.</p>
+<h3>인턴, 계약직, 프리랜서 기간도 넣어도 되나요?</h3>
+<p>계산기는 넣은 기간을 모두 셉니다. 인정 여부는 제출처가 정합니다. 프리랜서처럼 다른 일과 겹치는 기간은 이 계산기가 겹친 날을 자동으로 한 번만 셉니다.</p>
+<h3>퇴직금이나 연차를 계산하려면요?</h3>
+<p>퇴직금은 한 회사에서 계속 일한 기간이 1년 이상이어야 받고, 연차도 그 회사 근속 기간으로 정해집니다. 여러 회사 경력을 합치지 않으니 <a href="/severance-calc/">퇴직금 계산기</a>와 <a href="/leave-calc/">연차 계산기</a>에서 회사별로 계산하세요.</p>
+<h3>공무원 호봉 경력도 이걸로 되나요?</h3>
+<p>공무원 호봉은 공무원보수규정의 경력환산율표에 따라 경력 종류마다 인정 비율이 달라서, 이 계산기의 합계를 그대로 쓰면 안 됩니다. 기간(일수)을 확인하는 용도로만 쓰세요.</p>
+
+<p>날짜 사이 일수나 영업일은 <a href="/date-calc/">날짜·D-day 계산기</a>, 나이는 <a href="/age-calc/">만 나이 계산기</a>에서 계산하세요.</p>
+
+<div class="src"><b>기준 (확인일 2026-12-08)</b><br>
+· 기간 계산: <a href="https://www.law.go.kr/법령/민법/제160조" rel="nofollow">민법 제160조</a>(역에 의한 계산, 해당 일이 없으면 그달 말일). 재직기간 양 끝 포함은 경력증명서 작성 관행(<a href="https://www.bizforms.co.kr/guide/list/careercert/careercert004.asp" rel="nofollow">비즈폼 경력증명서 가이드</a>의 예시값과 일치). 해마다 바뀌지 않습니다.<br>
+· 30일=1개월 합산, 365일=1년 환산은 법정 기준이 아닌 관행이며 제출처 기준이 우선입니다.<br>
+· 계산 로직은 공개 파일 <a href="career.js">career.js</a>에 있고, 위 예시값·말일 예외·겹침, 무작위 2만 건 검사를 돌린 뒤 배포했습니다.</div>
+</article>
+
+<!-- tool-nav -->
+<nav aria-label="무료 계산기 전체" style="margin:28px 0 0;padding:14px 16px;border-top:1px solid #d0d7de;font-size:.92rem;line-height:1.9"><b>무료 계산기 전체</b><br><a href="/alba-calc/">주휴수당·알바 월급 계산기</a> · <a href="/salary-calc/">연봉 실수령액 계산기</a> · <a href="/severance-calc/">퇴직금 계산기</a> · <a href="/leave-calc/">연차 계산기</a> · <a href="/savings-calc/">예금·적금 이자 계산기</a> · <a href="/pyeong-calc/">평수 계산기</a> · <a href="/calculator/">계산기(일반·공학용)</a> · <a href="/percent-calc/">퍼센트 계산기</a> · <a href="/ratio-calc/">비율 계산기</a> · <a href="/char-count/">글자수 세기</a> · <a href="/typing/">타자연습(타수 측정)</a> · <a href="/age-calc/">만 나이 계산기</a> · <a href="/brokerage-fee/">중개수수료(복비) 계산기</a> · <a href="/acquisition-tax/">취득세 계산기</a> · <a href="/gift-tax/">증여세 계산기</a> · <a href="/elec-calc/">전기요금 계산기</a> · <a href="/date-calc/">날짜·D-day·영업일 계산기</a> · <a href="/time-calc/">시간·근무시간 계산기</a> · <a href="/world-time/">세계시간·시차 계산기</a> · <a href="/exchange-calc/">환율 계산기</a> · <a href="/lunar-calc/">음력 양력 변환기</a> · <a href="/tti-calc/">띠 계산기(2027 띠별 나이표)</a> · <a href="/loan-calc/">대출 이자 계산기</a> · <a href="/prepay-calc/">중도상환수수료 계산기</a> · <a href="/dsr-calc/">DSR·주담대 한도 계산기</a> · <a href="/installment-calc/">할부 계산기</a> · <a href="/stock-avg/">물타기·평단가 계산기</a> · <a href="/stock-return/">주식 수익률 계산기</a> · <a href="/vat-calc/">부가세 계산기</a> · <a href="/discharge-calc/">전역일 계산기</a> · <a href="/bmi-calc/">BMI·비만도 계산기</a> · <a href="/bmr-calc/">기초대사량 계산기</a> · <a href="/ovulation-calc/">배란일·임신 주수 계산기</a> · <a href="/car-tax/">자동차세 계산기</a> · <a href="/yearend-calc/">연말정산 계산기</a> · <a href="/insurance-calc/">4대보험 계산기</a> · <a href="/parental-leave/">육아휴직·출산휴가 급여 계산기</a> · <a href="/freelance-tax/">3.3% 계산기(프리랜서 원천징수)</a> · <a href="/gpa-calc/">학점 계산기</a> · <a href="/ladder-game/">사다리타기</a> · <a href="/spin-wheel/">돌림판 돌리기</a> · <a href="/draw-lots/">제비뽑기·당첨자 추첨</a> · <a href="/unit-convert/">단위 변환기</a> · <a href="/roman-numeral/">로마숫자 변환기</a> · <a href="/prime-factor/">소인수분해·최대공약수·최소공배수 계산기</a> · <a href="/timer/">타이머·스톱워치</a> · <a href="/qr-code/">QR코드 만들기</a> · <a href="/image-compress/">사진 용량 줄이기</a> · <a href="/compound-calc/">복리 계산기</a> · <a href="/">계산기 모음 홈</a></nav>
+<!-- /tool-nav -->
+<footer>
+  입력한 날짜는 브라우저 안에서만 계산하고 어디에도 저장·전송하지 않습니다.
+</footer>
+</main>
+<img src="https://hits.sh/kyoobaeklee.github.io/career-calc.svg" alt="" width="1" height="1" style="position:absolute;left:-9999px">
+<script src="career.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+function today() { var d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+function rowHtml(i, r) {
+  return '<div class="crow" data-i="' + i + '"><div class="row"><div><label>회사 ' + (i + 1) + '</label><input class="nm" type="text" placeholder="회사명(선택)" value="' + esc(r.name || '') + '"></div>' +
+    '<div style="flex:0 0 auto;align-self:flex-end"><button type="button" class="btn del" aria-label="회사 ' + (i + 1) + ' 지우기">삭제</button></div></div>' +
+    '<div class="row"><div><label>입사일</label><input class="st" type="date" value="' + esc(r.start || '') + '"></div>' +
+    '<div><label>퇴사일</label><input class="en" type="date" value="' + esc(r.end || '') + '"' + (r.now ? ' disabled' : '') + '></div></div>' +
+    '<label class="chk"><input class="now" type="checkbox"' + (r.now ? ' checked' : '') + '> 재직 중 (퇴사일 = 오늘)</label></div>';
+}
+var rows = [];
+function read() { rows = [].map.call(document.querySelectorAll('.crow'), function (el) { return { name: el.querySelector('.nm').value, start: el.querySelector('.st').value, end: el.querySelector('.en').value, now: el.querySelector('.now').checked }; }); }
+function draw() { $('rows').innerHTML = rows.map(function (r, i) { return rowHtml(i, r); }).join(''); go(); }
+function tr(a, b) { return '<tr><td>' + a + '</td><td>' + b + '</td></tr>'; }
+function go() {
+  var list = rows.map(function (r) { return { start: r.start, end: r.now ? today() : r.end }; });
+  var filled = list.filter(function (r) { return r.start && r.end; });
+  if (!filled.length) { $('out').innerHTML = tr('입사일과 퇴사일을 넣어 주세요', ''); $('each').innerHTML = ''; return; }
+  var idx = [];
+  list.forEach(function (r, i) { if (r.start && r.end) idx.push(i); });
+  var each = calc(filled).each, h = '<tr><th>회사</th><th>재직기간</th></tr>';
+  each.forEach(function (o, j) { var i = idx[j], nm = esc(rows[i].name || '회사 ' + (i + 1)); h += tr(nm, o.err ? '<span style="color:var(--warn)">' + o.err + '</span>' : fmt(o) + ' <span class="sub">(' + o.days.toLocaleString('ko-KR') + '일)</span>'); });
+  $('each').innerHTML = filled.length > 1 ? h : '';
+  var r = calc(filled);
+  if (!r.merged) { $('out').innerHTML = tr('<span style="color:var(--warn)">' + each[0].err + '</span>', ''); return; }
+  var o = '<tr class="big"><td>전체 경력</td><td>' + fmt(r.net) + '</td></tr>' +
+    tr('총 일수', r.days.toLocaleString('ko-KR') + '일') +
+    tr('년수로 (일수 ÷ 365)', (Math.floor(r.years * 10) / 10).toFixed(1) + '년') +
+    tr('경력 년차', r.nth + '년차');
+  if (r.overlap) o += tr('겹친 기간 (한 번만 셈)', r.overlap.toLocaleString('ko-KR') + '일') + tr('겹친 날까지 단순 합산', fmt(r.sum));
+  if (r.gaps.length) o += tr('공백 기간', r.gaps.reduce(function (t, g) { return t + g; }, 0).toLocaleString('ko-KR') + '일 (' + r.gaps.length + '번)');
+  o += tr('기간', r.first.replace(/-/g, '.') + ' ~ ' + r.last.replace(/-/g, '.'));
+  $('out').innerHTML = o;
+}
+$('rows').addEventListener('input', function () { read(); go(); });
+$('rows').addEventListener('change', function (e) {
+  if (e.target.classList.contains('now')) { read(); draw(); } else { read(); go(); }
+});
+$('rows').addEventListener('click', function (e) {
+  if (!e.target.classList.contains('del')) return;
+  read(); rows.splice(+e.target.closest('.crow').dataset.i, 1); if (!rows.length) rows.push({}); draw();
+});
+$('add').onclick = function () { read(); rows.push({}); draw(); var s = document.querySelectorAll('.crow .st'); s[s.length - 1].focus(); };
+$('ex').onclick = function () { rows = [{ name: 'A회사', start: '2021-03-02', end: '2023-08-31' }, { name: 'B회사', start: '2023-09-18', end: '2026-10-30' }]; draw(); };
+$('clr').onclick = function () { rows = [{}]; draw(); };
+$('ex').onclick();
+</script>
+</body>
+</html>
